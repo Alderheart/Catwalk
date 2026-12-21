@@ -7,7 +7,7 @@ The frontend mixed three ideas of a folder: by layer (`api/`), by technology (`g
 
 ## Decision
 - Backend: game domains live in `src/game/<domain>/`, plumbing in `src/platform/`. Each domain splits into `routes.ts` (HTTP), `service.ts` (database) and pure rule files
-- Frontend: pages live in `src/screens/<screen>/`, playable minigames in `src/minigames/`, the shell in `src/app/`, and shared plumbing in `src/api/`, `src/pixi/` and `src/ui/`
+- Frontend: pages live in `src/screens/<screen>/`, playable minigames in `src/minigames/`, the shell in `src/app/`, shared plumbing in `src/api/`, `src/pixi/` and `src/ui/`, and art drawn by more than one screen in `src/sprites/`
 - A domain has the same name everywhere it appears: `backend/src/game/patrols`, `frontend/src/api/patrols.ts`, `frontend/src/screens/patrols`
 - The frontend has no game-mechanics folder, because game rules live only on the backend (0001)
 

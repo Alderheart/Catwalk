@@ -1,7 +1,8 @@
 // The admin panel, opened from the camp header: dev tools for testing, not part
 // of normal play. Adds random or custom cats, edits any field of an existing
-// cat, and launches a single minigame card on its own. Every change still goes
-// through the backend, which validates it like any other request.
+// cat, launches a single minigame card on its own, and opens the sprite lab.
+// Every change still goes through the backend, which validates it like any
+// other request.
 
 import { useEffect, useState, type ReactNode } from 'react'
 import {
@@ -19,6 +20,7 @@ import { ALL_CARDS } from '../../minigames/cards.ts'
 import { MinigameSession } from '../../minigames/MinigameSession.tsx'
 import type { CardResult, MinigameCard } from '../../minigames/types.ts'
 import { CatForm } from './CatForm.tsx'
+import { SpriteLab } from './SpriteLab.tsx'
 
 type Props = {
 	cats: Cat[]
@@ -27,8 +29,9 @@ type Props = {
 	onBack: () => void
 }
 
-// home: the panel. edit: the form for one cat. new: the form for a custom cat
-type View = { kind: 'home' } | { kind: 'edit'; cat: Cat } | { kind: 'new' }
+// home: the panel. edit: the form for one cat. new: the form for a custom cat.
+// sprites: the sprite lab
+type View = { kind: 'home' } | { kind: 'edit'; cat: Cat } | { kind: 'new' } | { kind: 'sprites' }
 
 export function AdminScreen({ cats, onCatsChanged, onBack }: Props) {
 	const [options, setOptions] = useState<CatTraitOptions | null>(null)
@@ -73,6 +76,8 @@ export function AdminScreen({ cats, onCatsChanged, onBack }: Props) {
 		setError(null)
 		setNotice(results.length === 0 ? 'Left the minigame' : results[0].won ? 'Minigame won' : 'Minigame lost')
 	}
+
+	if (view.kind === 'sprites') return <SpriteLab onBack={() => setView({ kind: 'home' })} />
 
 	if (view.kind !== 'home' && options) {
 		const cat = view.kind === 'edit' ? view.cat : null
@@ -161,6 +166,14 @@ export function AdminScreen({ cats, onCatsChanged, onBack }: Props) {
 							</li>
 						))}
 					</ul>
+				</div>
+
+				<div className="flex flex-col gap-2">
+					<h2 className="text-lg font-semibold">Cat art</h2>
+					<div className="flex items-center justify-between gap-3 rounded-lg bg-stone-800 p-3">
+						<p className="text-sm text-stone-400">Try leg and tail frames, stripes, slot colours and the walk cycle.</p>
+						<SmallButton onClick={() => setView({ kind: 'sprites' })}>Open</SmallButton>
+					</div>
 				</div>
 
 				<div className="flex flex-col gap-2">

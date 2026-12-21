@@ -1,4 +1,4 @@
-// Where the camp and each cat's placeholder square sit on screen. Pure math with
+// Where the camp and each cat's spot sit on screen. Pure math with
 // no Pixi, so layout rules stay easy to read and change. Positions are visual
 // only and are not game state, so they are fine to compute on the client.
 
@@ -8,9 +8,10 @@ export type Rect = { x: number; y: number; width: number; height: number }
 const CAMP_MARGIN = 16
 const CAMP_PADDING = 16
 
-// Squares stay at least a touch target wide until the camp is too full to allow it
+// Spots stay at least a touch target wide until the camp is too full to allow it
 const MIN_CAT_SIZE = 44
-const MAX_CAT_SIZE = 64
+// Twice the sprite's pixel size, so adults draw at a whole-number scale
+const MAX_CAT_SIZE = 96
 
 // The biggest square that fits the screen, centred
 export function campRect(screenWidth: number, screenHeight: number): Rect {
@@ -30,7 +31,7 @@ export function catRects(count: number, camp: Rect): Rect[] {
 	const rows = Math.ceil(count / cols)
 	const inner = camp.width - CAMP_PADDING * 2
 	const cell = inner / cols
-	const size = Math.min(MAX_CAT_SIZE, Math.max(Math.min(MIN_CAT_SIZE, cell * 0.8), cell * 0.6))
+	const size = Math.min(MAX_CAT_SIZE, Math.max(Math.min(MIN_CAT_SIZE, cell * 0.8), cell * 0.9))
 	const top = camp.y + CAMP_PADDING + (inner - rows * cell) / 2
 
 	return Array.from({ length: count }, (_, i) => {
