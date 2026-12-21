@@ -26,9 +26,11 @@ export function placeholderArt(id: string): CatArt {
 		return (hash >>> 0) % sides
 	}
 	return {
+		pose: 'sit',
 		legs: 0,
 		tail: roll(4),
 		stripes: roll(2) === 0,
+		flipped: roll(2) === 0,
 		colours: COAT_PRESETS[roll(COAT_PRESETS.length)].colours,
 	}
 }

@@ -1,11 +1,11 @@
-// Admin tool for the cat art: picks the leg and tail frames, stripes and the
-// colour for every gray slot, and plays the walk cycle. Nothing here is saved;
+// Admin tool for the cat art: picks the pose, leg and tail frames, stripes,
+// facing and the colour for every gray slot, and plays the walk cycle. Nothing here is saved;
 // it only shows how catArt.ts puts the parts together.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { CAT_ART_SIZE, LEG_FRAMES, TAIL_FRAMES, drawCat, loadCatParts, type CatParts } from '../../sprites/cat/catArt.ts'
 import { COAT_PRESETS } from '../../sprites/cat/placeholderArt.ts'
-import type { CatArt, CatColours } from '../../sprites/cat/types.ts'
+import type { CatArt, CatColours, CatPose } from '../../sprites/cat/types.ts'
 
 const PREVIEW_SCALE = 5
 const WALK_FRAME_MS = 150
@@ -25,7 +25,14 @@ export function SpriteLab({ onBack }: { onBack: () => void }) {
 	const canvasRef = useRef<HTMLCanvasElement>(null)
 	const [parts, setParts] = useState<CatParts | null>(null)
 	const [error, setError] = useState<string | null>(null)
-	const [art, setArt] = useState<CatArt>({ legs: 0, tail: 0, stripes: true, colours: COAT_PRESETS[0].colours })
+	const [art, setArt] = useState<CatArt>({
+		pose: 'sit',
+		legs: 0,
+		tail: 0,
+		stripes: true,
+		flipped: false,
+		colours: COAT_PRESETS[0].colours,
+	})
 	const [walking, setWalking] = useState(false)
 
 	useEffect(() => {
@@ -33,6 +40,17 @@ export function SpriteLab({ onBack }: { onBack: () => void }) {
 			.then(setParts)
 			.catch(() => setError('Could not load the cat parts'))
 	}, [])
+
+	const setPose = (pose: CatPose) => {
+		if (pose === 'sit') setWalking(false)
+		setArt((a) => ({ ...a, pose }))
+	}
+
+	// The walk cycle switches to the walk pose
+	const toggleWalk = () => {
+		setArt((a) => ({ ...a, pose: 'walk' }))
+		setWalking((w) => !w)
+	}
 
 	// Steps the legs and tail together, one frame at a time
 	useEffect(() => {
@@ -74,14 +92,28 @@ export function SpriteLab({ onBack }: { onBack: () => void }) {
 
 			<div className="flex flex-col gap-2">
 				<h2 className="text-lg font-semibold">Pose</h2>
-				<FrameRow label="Legs" count={LEG_FRAMES} value={art.legs} onPick={(legs) => setArt((a) => ({ ...a, legs }))} />
-				<FrameRow label="Tail" count={TAIL_FRAMES} value={art.tail} onPick={(tail) => setArt((a) => ({ ...a, tail }))} />
 				<div className="grid grid-cols-2 gap-2">
-					<Toggle on={walking} onClick={() => setWalking((w) => !w)}>
+					{(['sit', 'walk'] as const).map((pose) => (
+						<Toggle key={pose} on={art.pose === pose} onClick={() => setPose(pose)}>
+							<span className="capitalize">{pose}</span>
+						</Toggle>
+					))}
+				</div>
+				{art.pose === 'walk' && (
+					<>
+						<FrameRow label="Legs" count={LEG_FRAMES} value={art.legs} onPick={(legs) => setArt((a) => ({ ...a, legs }))} />
+						<FrameRow label="Tail" count={TAIL_FRAMES} value={art.tail} onPick={(tail) => setArt((a) => ({ ...a, tail }))} />
+					</>
+				)}
+				<div className="grid grid-cols-3 gap-2">
+					<Toggle on={walking} onClick={toggleWalk}>
 						{walking ? 'Stop walk' : 'Play walk'}
 					</Toggle>
 					<Toggle on={art.stripes} onClick={() => setArt((a) => ({ ...a, stripes: !a.stripes }))}>
 						Stripes
+					</Toggle>
+					<Toggle on={art.flipped} onClick={() => setArt((a) => ({ ...a, flipped: !a.flipped }))}>
+						Flip
 					</Toggle>
 				</div>
 			</div>

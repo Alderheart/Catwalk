@@ -9,10 +9,15 @@ export type CatColours = {
 	stripeShade: number
 }
 
+export type CatPose = 'walk' | 'sit'
+
 export type CatArt = {
-	// Walk cycle frame and tail frame, from 0
+	pose: CatPose
+	// Walk cycle frame and tail frame, from 0. Only the walk pose uses them
 	legs: number
 	tail: number
 	stripes: boolean
+	// The art faces left; flipped cats face right
+	flipped: boolean
 	colours: CatColours
 }
