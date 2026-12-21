@@ -1,20 +1,24 @@
-// Draws the camp and one placeholder square per cat, and reports which cat is
+// Draws the camp and a sitting cat sprite per cat, and reports which cat is
 // being looked at. It does not render the cat info itself: that is React UI
-// (see CatTooltip.tsx), so this only hands back the cat and its square.
+// (see CatTooltip.tsx), so this only hands back the cat and its spot.
 
-import { Container, Graphics, type Application, type FederatedPointerEvent } from 'pixi.js'
+import { Container, Graphics, Rectangle, Sprite, type Application, type FederatedPointerEvent } from 'pixi.js'
 import type { Cat, LifeStage } from '../../api/cats.ts'
 import { campRect, catRects, type Rect } from './campLayout.ts'
+import { createCatTextures, placeholderCoat, type CatTextures } from './catSprite.ts'
 
 // rect is in the stage's CSS pixels, so the DOM can line up with it
 export type CatFocus = { cat: Cat; rect: Rect; stageWidth: number } | null
 
-const STAGE_COLORS: Record<LifeStage, number> = {
-	kit: 0xfde68a,
-	adolescent: 0xfbbf24,
-	adult: 0xd97706,
-	elder: 0xa8a29e,
+// Younger cats sit smaller inside their spot; the tap area stays the full spot
+const STAGE_SCALE: Record<LifeStage, number> = {
+	kit: 0.6,
+	adolescent: 0.8,
+	adult: 1,
+	elder: 1,
 }
+
+type CatView = { cat: Cat; rect: Rect; shadow: Graphics; footprint: { x: number; y: number; width: number } }
 
 export class CampScene {
 	private readonly app: Application
@@ -22,7 +26,8 @@ export class CampScene {
 	private readonly ground = new Graphics()
 	private readonly catLayer = new Container()
 	private cats: Cat[] = []
-	private squares: { cat: Cat; rect: Rect; square: Graphics }[] = []
+	private readonly textures: CatTextures = createCatTextures()
+	private views: CatView[] = []
 	// Hover only comes from a mouse; a tap pins a cat until something else is tapped
 	private hoveredId: string | null = null
 	private pinnedId: string | null = null
@@ -50,6 +55,9 @@ export class CampScene {
 
 	destroy() {
 		this.app.renderer.off('resize', this.redraw)
+		for (const child of this.catLayer.removeChildren()) child.destroy({ children: true })
+		this.textures.pelt.destroy(true)
+		this.textures.details.destroy(true)
 	}
 
 	private setPinned(id: string | null) {
@@ -63,7 +71,7 @@ export class CampScene {
 		this.refreshFocus()
 	}
 
-	// Rebuilds every square. Only runs when the cats or the screen size change,
+	// Rebuilds every cat. Only runs when the cats or the screen size change,
 	// so hover doesn't recreate the object under the pointer
 	private readonly redraw = () => {
 		const camp = campRect(this.app.screen.width, this.app.screen.height)
@@ -73,43 +81,61 @@ export class CampScene {
 			.fill(0x3f6212)
 			.stroke({ width: 2, color: 0x65a30d })
 
-		for (const child of this.catLayer.removeChildren()) child.destroy()
-		this.squares = []
+		// Textures are shared, so only the containers and their sprites go
+		for (const child of this.catLayer.removeChildren()) child.destroy({ children: true })
+		this.views = []
 
 		const rects = catRects(this.cats.length, camp)
 		this.cats.forEach((cat, i) => {
-			const square = new Graphics()
-			square.eventMode = 'static'
-			square.cursor = 'pointer'
-			square.on('pointerover', (e: FederatedPointerEvent) => {
+			const rect = rects[i]
+			const view = new Container()
+			view.eventMode = 'static'
+			view.cursor = 'pointer'
+			view.hitArea = new Rectangle(rect.x, rect.y, rect.width, rect.height)
+			view.on('pointerover', (e: FederatedPointerEvent) => {
 				if (e.pointerType === 'mouse') this.setHovered(cat.id)
 			})
-			square.on('pointerout', (e: FederatedPointerEvent) => {
+			view.on('pointerout', (e: FederatedPointerEvent) => {
 				if (e.pointerType === 'mouse' && this.hoveredId === cat.id) this.setHovered(null)
 			})
-			square.on('pointertap', (e: FederatedPointerEvent) => {
+			view.on('pointertap', (e: FederatedPointerEvent) => {
 				e.stopPropagation()
 				this.setPinned(this.pinnedId === cat.id ? null : cat.id)
 			})
-			this.catLayer.addChild(square)
-			this.squares.push({ cat, rect: rects[i], square })
+
+			// Paws sit on the bottom of the spot, centred
+			const size = rect.width * STAGE_SCALE[cat.lifeStage]
+			const x = rect.x + (rect.width - size) / 2
+			const y = rect.y + rect.height - size
+			const pelt = new Sprite(this.textures.pelt)
+			pelt.tint = placeholderCoat(cat)
+			const details = new Sprite(this.textures.details)
+			for (const sprite of [pelt, details]) {
+				sprite.position.set(x, y)
+				sprite.setSize(size)
+			}
+
+			const shadow = new Graphics()
+			view.addChild(shadow, pelt, details)
+			this.catLayer.addChild(view)
+			this.views.push({ cat, rect, shadow, footprint: { x: x + size / 2, y: rect.y + rect.height - size * 0.06, width: size * 0.8 } })
 		})
 
 		this.refreshFocus()
 	}
 
-	// Outlines the focused cat and tells React which one it is
+	// Rings the focused cat's ground shadow and tells React which one it is
 	private refreshFocus() {
 		const focusedId = this.hoveredId ?? this.pinnedId
 		let focus: CatFocus = null
-		for (const { cat, rect, square } of this.squares) {
-			square
-				.clear()
-				.roundRect(rect.x, rect.y, rect.width, rect.height, 6)
-				.fill(STAGE_COLORS[cat.lifeStage])
-			if (cat.id === focusedId) {
-				square.stroke({ width: 3, color: 0xfafaf9 })
+		for (const { cat, rect, shadow, footprint } of this.views) {
+			const focused = cat.id === focusedId
+			shadow.clear().ellipse(footprint.x, footprint.y, footprint.width / 2, footprint.width / 8)
+			if (focused) {
+				shadow.fill({ color: 0xfafaf9, alpha: 0.35 }).stroke({ width: 2, color: 0xfafaf9 })
 				focus = { cat, rect, stageWidth: this.app.screen.width }
+			} else {
+				shadow.fill({ color: 0x000000, alpha: 0.25 })
 			}
 		}
 		this.onFocus(focus)
