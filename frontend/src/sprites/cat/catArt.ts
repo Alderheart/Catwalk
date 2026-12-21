@@ -2,8 +2,9 @@
 // Kibbygen art). Each shade of gray in a part is a colour slot, not a shade:
 // the parts are recoloured by swapping each gray for that slot's colour, then
 // stacked tail, legs, body, head. The sit pose has its own body (front legs
-// included) and tail, and reuses the walk head moved by SIT_HEAD_OFFSET. Plain 2D canvas with no Pixi, so the camp
-// and the admin sprite lab draw cats the same way. It must not decide what a
+// included) and tail, and reuses the walk head moved by SIT_HEAD_OFFSET.
+// Plain 2D canvas with no Pixi, so the camp and the admin sprite lab draw
+// cats the same way. It must not decide what a
 // cat looks like: that comes from the caller (and later from the backend).
 //
 // New parts must be 58x58, aligned with the others, fully opaque or fully
@@ -18,7 +19,7 @@ export const LEG_FRAMES = 4
 export const TAIL_FRAMES = 4
 
 // Where the head sits on the sit body, relative to the walk pose
-const SIT_HEAD_OFFSET = { x: 5, y: -5 }
+const SIT_HEAD_OFFSET = { x: 12, y: -2 }
 
 // The grays the art uses, and the slot each one paints
 const BASE_SLOTS: Record<number, keyof CatColours> = { 147: 'primary', 67: 'secondary', 39: 'tertiary' }

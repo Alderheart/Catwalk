@@ -195,7 +195,7 @@ export class CampScene {
 				view.addChild(sprite)
 			}
 			this.catLayer.addChild(view)
-			this.views.push({ cat, rect, shadow, footprint: { x: x + size / 2, y: rect.y + rect.height - size * 0.04, width: size * 0.8 } })
+			this.views.push({ cat, rect, shadow, footprint: { x: x + size / 2, y: rect.y + rect.height - size * 0.04, width: size * 0.55 } })
 		})
 
 		this.refreshFocus()
