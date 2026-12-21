@@ -16,7 +16,7 @@ Folders follow `docs/decisions/0008-folder-layout.md`. Every file belongs to exa
   - `admin/`: testing tools opened from the camp header, with no tab of its own. Adds random or custom cats, edits any cat field, plays any single minigame card without rewards, and has a sprite lab (`SpriteLab.tsx`) for cat art poses, frames, stripes, flipping, slot colours and the walk cycle. New dev-only controls go here, not on game screens
 - `src/minigames/`: the card system and one folder per card. Rules in `src/minigames/CLAUDE.md`
 - `src/api/`: typed wrappers around backend endpoints, one file per backend domain. `client.ts` is the shared fetch helper
-- `src/sprites/`: game art shared by more than one screen. `cat/` holds the grayscale cat parts and `catArt.ts`, which recolours each gray slot and stacks the parts into one cat image in the walk or sit pose (each pose has its own head), mirrored when flipped (plain 2D canvas, no Pixi)
+- `src/sprites/`: game art shared by more than one screen. `cat/` holds the grayscale cat parts and `catArt.ts`, which recolours each gray slot and stacks the parts into one cat image in the walk or sit pose, mirrored when flipped (plain 2D canvas, no Pixi)
 - `src/pixi/`: canvas plumbing shared by every Pixi view (`usePixiApp.ts`). No game drawing here
 - `src/ui/`: shared React pieces, created when a second screen needs one
 
