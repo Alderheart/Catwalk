@@ -10,7 +10,8 @@ const CAMP_PADDING = 16
 
 // Spots stay at least a touch target wide until the camp is too full to allow it
 const MIN_CAT_SIZE = 44
-const MAX_CAT_SIZE = 64
+// Twice the sprite's pixel size, so adults draw at a whole-number scale
+const MAX_CAT_SIZE = 96
 
 // The biggest square that fits the screen, centred
 export function campRect(screenWidth: number, screenHeight: number): Rect {
@@ -30,7 +31,7 @@ export function catRects(count: number, camp: Rect): Rect[] {
 	const rows = Math.ceil(count / cols)
 	const inner = camp.width - CAMP_PADDING * 2
 	const cell = inner / cols
-	const size = Math.min(MAX_CAT_SIZE, Math.max(Math.min(MIN_CAT_SIZE, cell * 0.8), cell * 0.6))
+	const size = Math.min(MAX_CAT_SIZE, Math.max(Math.min(MIN_CAT_SIZE, cell * 0.8), cell * 0.9))
 	const top = camp.y + CAMP_PADDING + (inner - rows * cell) / 2
 
 	return Array.from({ length: count }, (_, i) => {

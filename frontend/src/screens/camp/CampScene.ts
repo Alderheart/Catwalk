@@ -5,7 +5,7 @@
 import { Container, Graphics, Rectangle, Sprite, type Application, type FederatedPointerEvent } from 'pixi.js'
 import type { Cat, LifeStage } from '../../api/cats.ts'
 import { campRect, catRects, type Rect } from './campLayout.ts'
-import { createCatTextures, placeholderCoat, type CatTextures } from './catSprite.ts'
+import { CAT_LAYERS, CAT_SPRITE_SIZE, createCatTextures, placeholderLook, type CatTextures } from './catSprite.ts'
 
 // rect is in the stage's CSS pixels, so the DOM can line up with it
 export type CatFocus = { cat: Cat; rect: Rect; stageWidth: number } | null
@@ -56,8 +56,7 @@ export class CampScene {
 	destroy() {
 		this.app.renderer.off('resize', this.redraw)
 		for (const child of this.catLayer.removeChildren()) child.destroy({ children: true })
-		this.textures.pelt.destroy(true)
-		this.textures.details.destroy(true)
+		for (const texture of Object.values(this.textures)) texture.destroy(true)
 	}
 
 	private setPinned(id: string | null) {
@@ -103,20 +102,25 @@ export class CampScene {
 				this.setPinned(this.pinnedId === cat.id ? null : cat.id)
 			})
 
-			// Paws sit on the bottom of the spot, centred
-			const size = rect.width * STAGE_SCALE[cat.lifeStage]
+			// Paws sit on the bottom of the spot, centred. Sizes snap to half-pixel
+			// steps so the art stays crisp at 2x, where lineart would otherwise drop out
+			const step = CAT_SPRITE_SIZE / 2
+			const wanted = rect.width * STAGE_SCALE[cat.lifeStage]
+			const size = wanted >= step ? Math.floor(wanted / step) * step : wanted
 			const x = rect.x + (rect.width - size) / 2
 			const y = rect.y + rect.height - size
-			const pelt = new Sprite(this.textures.pelt)
-			pelt.tint = placeholderCoat(cat)
-			const details = new Sprite(this.textures.details)
-			for (const sprite of [pelt, details]) {
+			const shadow = new Graphics()
+			view.addChild(shadow)
+			const look = placeholderLook(cat)
+			for (const layer of CAT_LAYERS) {
+				const tint = look[layer]
+				if (tint === null) continue
+				const sprite = new Sprite(this.textures[layer])
+				sprite.tint = tint
 				sprite.position.set(x, y)
 				sprite.setSize(size)
+				view.addChild(sprite)
 			}
-
-			const shadow = new Graphics()
-			view.addChild(shadow, pelt, details)
 			this.catLayer.addChild(view)
 			this.views.push({ cat, rect, shadow, footprint: { x: x + size / 2, y: rect.y + rect.height - size * 0.06, width: size * 0.8 } })
 		})
