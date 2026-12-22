@@ -12,7 +12,7 @@ Every minigame is a card, and every feature plays them the same way (see `docs/d
 - `deck.ts`: building, shuffling and drawing, as plain functions with an injectable `rng`
 - `MinigameSession.tsx`: the only place the flow lives. Header, hand strip, ready/result/summary screens
 - `cards.ts`: every card in the game, and `ALL_CARDS`, the list the admin panel launches from
-- `<card>/`: one folder per card, holding its React component and Pixi scene (`pounce/` is the reference)
+- `<card>/`: one folder per card, holding its React component and Pixi scene (`pounce/` is the reference). Timing rules worth tuning go in a plain `<card>Rules.ts` with an injectable `rng`, like `pounce/pounceRules.ts`, and the card's art in `<card>/art/`
 
 ## Rules
 - A card's `Game` fills the space it's given, calls `onFinish(won)` exactly once, and knows nothing about decks, other cards, or rewards
