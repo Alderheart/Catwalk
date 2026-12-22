@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { usePixiApp } from '../../pixi/usePixiApp.ts'
 import type { MinigameProps } from '../types.ts'
 import { inPounceRange, pounce, startRound, step, TIME_LIMIT_MS, type PounceRound } from './pounceRules.ts'
+import { CreepIcon, PounceIcon } from './PounceIcons.tsx'
 import { PounceScene } from './PounceScene.ts'
 
 // How long the end of the round stays on screen before the session's result
@@ -97,30 +98,33 @@ export function PounceGame({ onFinish }: MinigameProps) {
 				{endText && (
 					<p className="absolute inset-x-0 top-1/3 text-center text-3xl font-bold drop-shadow">{endText}</p>
 				)}
-			</div>
-			<div
-				className="flex gap-3 p-4"
-				style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))', touchAction: 'none' }}
-			>
-				<button
-					type="button"
-					disabled={!playing}
-					onPointerDown={startCreep}
-					onPointerUp={() => setHeld(false)}
-					onPointerCancel={() => setHeld(false)}
-					onContextMenu={(e) => e.preventDefault()}
-					className={`min-h-16 flex-1 rounded-xl text-lg font-bold transition-colors ${creeping ? 'bg-emerald-500' : 'bg-emerald-700'} disabled:opacity-50`}
+				{/* Round buttons float over the field, in thumb reach on a phone held in portrait */}
+				<div
+					className="absolute inset-x-0 bottom-0 flex justify-between px-6"
+					style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))', touchAction: 'none' }}
 				>
-					{creeping ? 'Creeping…' : 'Hold to creep'}
-				</button>
-				<button
-					type="button"
-					disabled={!playing || !inRange}
-					onPointerDown={() => setRound((r) => pounce(r))}
-					className="min-h-16 flex-1 rounded-xl bg-amber-600 text-lg font-bold disabled:bg-stone-700 disabled:text-stone-400"
-				>
-					{inRange ? 'Pounce!' : 'Too far'}
-				</button>
+					<button
+						type="button"
+						aria-label="Hold to creep forward"
+						disabled={!playing}
+						onPointerDown={startCreep}
+						onPointerUp={() => setHeld(false)}
+						onPointerCancel={() => setHeld(false)}
+						onContextMenu={(e) => e.preventDefault()}
+						className={`flex size-20 shrink-0 items-center justify-center rounded-full border-4 border-emerald-50 shadow-lg transition ${creeping ? 'scale-95 bg-emerald-500' : 'bg-emerald-700'} disabled:opacity-50`}
+					>
+						<CreepIcon className="size-10" />
+					</button>
+					<button
+						type="button"
+						aria-label={inRange ? 'Pounce' : 'Too far to pounce'}
+						disabled={!playing || !inRange}
+						onPointerDown={() => setRound((r) => pounce(r))}
+						className="flex size-20 shrink-0 items-center justify-center rounded-full border-4 border-amber-50 bg-amber-600 shadow-lg transition active:scale-95 disabled:border-stone-500 disabled:bg-stone-700 disabled:text-stone-400"
+					>
+						<PounceIcon className="size-12" />
+					</button>
+				</div>
 			</div>
 		</div>
 	)

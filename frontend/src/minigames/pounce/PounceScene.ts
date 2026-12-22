@@ -92,7 +92,8 @@ export class PounceScene {
 		const near = round.progress ** 2
 		const mouseWidth = width * (FAR_WIDTH + (NEAR_WIDTH - FAR_WIDTH) * near)
 		const horizon = height * HORIZON
-		const groundY = horizon + (height * 0.92 - horizon) * (0.08 + 0.92 * near)
+		// Stops short of the bottom, where the round buttons float over the field
+		const groundY = horizon + (height * 0.7 - horizon) * (0.08 + 0.92 * near)
 
 		const texture = this.mouse.texture
 		if (texture.width > 1) this.mouse.scale.set(mouseWidth / texture.width)
