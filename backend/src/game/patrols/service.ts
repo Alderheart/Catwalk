@@ -1,4 +1,5 @@
-// Database access for patrols: starting, boosting and collecting, each in one
+// Database access for patrols: starting, dealing minigame hands, boosting and
+// collecting, each in one
 // transaction. Collect is the one place outside their own domains that writes
 // cat xp, camp xp and inventory, so the whole payout commits or none of it does.
 // No HTTP here: failures are thrown as PatrolError for routes.ts to answer.
@@ -8,8 +9,8 @@ import { prisma } from '../../platform/db.ts'
 import { lifeStageFor } from '../cats/lifeStage.ts'
 import { ITEMS, type ItemKey } from '../inventory/items.ts'
 import { levelFor, progressFor } from '../progression/level.ts'
-import { rollHunting, type HuntingCat } from './hunting.ts'
-import { boostBlocker, boostedEndsAt, isReady, MAX_BOOSTS, patrolEndsAt } from './timing.ts'
+import { addCaught, formatPreyList, parsePreyList, rollHandPrey, rollHunting, type HuntingCat } from './hunting.ts'
+import { boostBlocker, boostedEndsAt, handSizeFor, isReady, MAX_BOOSTS, patrolEndsAt } from './timing.ts'
 import type { PatrolRole, PatrolType } from './types.ts'
 
 export type PatrolWithMembers = Patrol & { members: (PatrolMember & { cat: Cat })[] }
@@ -66,17 +67,40 @@ export function startPatrol({ playerId, type, leaderId, memberIds, now }: StartP
 	})
 }
 
-// Takes time off for a hand's wins, within the limits in timing.ts. Wins past
-// the boosts left are dropped rather than refused
-export function boostPatrol(playerId: string, patrolId: string, wins: number, now: Date): Promise<PatrolWithMembers> {
+// Deals the prey for a hand of minigame cards, one per card. Dealt here so the
+// client can't reroll for better prey: asking again while a hand is open
+// returns the same hand
+export function dealHand(playerId: string, patrolId: string, now: Date): Promise<ItemKey[]> {
 	return prisma.$transaction(async (tx) => {
 		const found = await tx.patrol.findFirst({
 			where: { id: patrolId, playerId, status: 'active' },
 		})
 		if (!found) throw new PatrolError(404, 'Patrol not found')
+		const open = parsePreyList(found.handPrey)
+		if (open.length > 0) return open
 		const blocker = boostBlocker(found, now)
 		if (blocker) throw new PatrolError(409, blocker)
-		const boosts = Math.min(wins, MAX_BOOSTS - found.boostCount)
+		const prey = rollHandPrey(handSizeFor(found.boostCount))
+		await tx.patrol.update({ where: { id: found.id }, data: { handPrey: formatPreyList(prey) } })
+		return prey
+	})
+}
+
+// Closes the open hand with a won/lost result per card played, in order. Each
+// win catches that card's prey and takes time off, within the limits in
+// timing.ts. Cards left unplayed count as lost. The limits were checked when
+// the hand was dealt, so a hand that ends after the patrol is back still pays
+export function boostPatrol(playerId: string, patrolId: string, results: boolean[], now: Date): Promise<PatrolWithMembers> {
+	return prisma.$transaction(async (tx) => {
+		const found = await tx.patrol.findFirst({
+			where: { id: patrolId, playerId, status: 'active' },
+		})
+		if (!found) throw new PatrolError(404, 'Patrol not found')
+		const hand = parsePreyList(found.handPrey)
+		if (hand.length === 0) throw new PatrolError(409, 'No minigame hand is being played')
+		if (results.length > hand.length) throw new PatrolError(400, 'More results than cards in the hand')
+		const boosts = Math.min(results.filter(Boolean).length, MAX_BOOSTS - found.boostCount)
+		const caught = hand.filter((_, i) => results[i]).slice(0, boosts)
 		return tx.patrol.update({
 			where: { id: found.id },
 			include: withMembers,
@@ -84,6 +108,8 @@ export function boostPatrol(playerId: string, patrolId: string, wins: number, no
 				endsAt: boostedEndsAt(found.endsAt, now, boosts),
 				boostCount: { increment: boosts },
 				lastBoostAt: now,
+				handPrey: null,
+				caughtPrey: formatPreyList([...parsePreyList(found.caughtPrey), ...caught]),
 			},
 		})
 	})
@@ -112,7 +138,8 @@ export function collectPatrol(playerId: string, patrolId: string, now: Date) {
 			role: m.role as PatrolRole,
 			level: levelFor(m.cat.xp),
 		}))
-		const outcome = rollHunting(huntingCats)
+		const rolled = rollHunting(huntingCats)
+		const outcome = { ...rolled, items: addCaught(rolled.items, parsePreyList(found.caughtPrey)) }
 
 		const cats = await Promise.all(
 			outcome.cats.map((c) => tx.cat.update({ where: { id: c.catId }, data: { xp: { increment: c.xp } } })),

@@ -16,9 +16,9 @@ Folders follow `docs/decisions/0008-folder-layout.md`. Every file belongs to exa
   - `admin/`: testing tools opened from the camp header, with no tab of its own. Adds random or custom cats, edits any cat field, plays any single minigame card without rewards, and has a sprite lab (`SpriteLab.tsx`) for cat art poses, frames, stripes, flipping, slot colours and the walk cycle. New dev-only controls go here, not on game screens
 - `src/minigames/`: the card system and one folder per card. Rules in `src/minigames/CLAUDE.md`
 - `src/api/`: typed wrappers around backend endpoints, one file per backend domain. `client.ts` is the shared fetch helper
-- `src/sprites/`: game art shared by more than one screen. `cat/` holds the grayscale cat parts and `catArt.ts`, which recolours each gray slot and stacks the parts into one cat image in the walk or sit pose, mirrored when flipped (plain 2D canvas, no Pixi)
+- `src/sprites/`: game art shared by more than one screen. `cat/` holds the grayscale cat parts and `catArt.ts`, which recolours each gray slot and stacks the parts into one cat image in the walk or sit pose, mirrored when flipped (plain 2D canvas, no Pixi). `prey/` holds one pixel-art sprite per prey item key, all at the mouse's pixel scale, and `preyArt.ts` maps keys to them
 - `src/pixi/`: canvas plumbing shared by every Pixi view (`usePixiApp.ts`). No game drawing here
-- `src/ui/`: shared React pieces, created when a second screen needs one
+- `src/ui/`: shared React pieces, created when a second screen needs one. `PreyIcon.tsx` shows a prey sprite inline
 
 Import direction: screens and minigames may import `api/`, `pixi/`, `sprites/` and `ui/`. Screens may use minigames; nothing imports a screen except `app/`. A file used by one screen stays in that screen's folder until a second one needs it.
 There is no game-mechanics folder on purpose: rules live in the backend.
