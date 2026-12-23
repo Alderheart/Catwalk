@@ -23,8 +23,19 @@ const FAR_WIDTH = 0.08
 const NEAR_WIDTH = 0.55
 const BUBBLE_RADIUS = 22
 
+// What a calm prey does while it isn't watching, so each kind looks like
+// itself: a sparrow hops about, a squirrel twitches, a rabbit shuffles. Only
+// looks; its timing is in pounceRules.ts. Prey not listed sits and feeds
+type Idle = { hopHz: number; hopHeight: number; twitchHz: number; twitch: number }
+const IDLE: Record<string, Idle> = {
+	sparrow: { hopHz: 3, hopHeight: 0.12, twitchHz: 0, twitch: 0 },
+	squirrel: { hopHz: 0, hopHeight: 0, twitchHz: 7, twitch: 0.05 },
+	rabbit: { hopHz: 0.6, hopHeight: 0.06, twitchHz: 0, twitch: 0 },
+}
+
 export class PounceScene {
 	private readonly app: Application
+	private readonly idle: Idle | undefined
 	private readonly field = new Graphics()
 	private readonly prey = new Sprite()
 	private readonly bubble = new Container()
@@ -39,6 +50,7 @@ export class PounceScene {
 
 	constructor(app: Application, preyKey: string) {
 		this.app = app
+		this.idle = IDLE[preyKey]
 		this.prey.anchor.set(0.5, 1)
 		this.bubbleMark.anchor.set(0.5)
 		this.bubble.addChild(this.bubbleBack, this.bubbleMark)
@@ -101,8 +113,14 @@ export class PounceScene {
 		if (texture.width > 1) this.prey.scale.set(pixelSize)
 		// The alert prey rears up a little so it reads at a glance without the bubble
 		const rear = round.mood === 'alert' ? -0.08 : 0
-		this.prey.rotation = rear
-		this.prey.position.set(width / 2, groundY)
+		// It only fidgets while calm; a suspicious prey goes still to listen
+		const idle = round.mood === 'calm' && round.outcome === 'playing' ? this.idle : undefined
+		const t = round.elapsedMs / 1000
+		const hop = idle ? Math.abs(Math.sin(t * Math.PI * idle.hopHz)) * idle.hopHeight : 0
+		const twitch = idle ? Math.sin(t * Math.PI * 2 * idle.twitchHz) * idle.twitch : 0
+		this.prey.rotation = rear + twitch
+		const preyHeightNow = texture.width > 1 ? this.prey.height : 0
+		this.prey.position.set(width / 2, groundY - hop * preyHeightNow)
 
 		const preyHeight = texture.width > 1 ? this.prey.height : pixelSize * 7
 		this.bubble.position.set(width / 2, groundY - preyHeight - BUBBLE_RADIUS - 10)

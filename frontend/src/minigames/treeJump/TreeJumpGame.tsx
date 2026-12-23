@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePixiApp } from '../../pixi/usePixiApp.ts'
 import type { MinigameProps } from '../types.ts'
-import { jump, startRound, step, TIME_LIMIT_MS, type TreeJumpRound } from './treeJumpRules.ts'
+import { jump, startRound, step, type TreeJumpRound } from './treeJumpRules.ts'
 import { TreeJumpScene } from './TreeJumpScene.ts'
 
 // How long the end of the round stays on screen before the session's result
@@ -24,7 +24,7 @@ const END_MARK: Record<NonNullable<TreeJumpRound['lostReason']> | 'won', { mark:
 export function TreeJumpGame({ onFinish, prey }: MinigameProps) {
 	const hostRef = useRef<HTMLDivElement>(null)
 	const sceneRef = useRef<TreeJumpScene | null>(null)
-	const [round, setRound] = useState(() => startRound())
+	const [round, setRound] = useState(() => startRound(prey.itemKey))
 	const playing = round.outcome === 'playing'
 	const falling = round.fallLeftMs !== null
 
@@ -67,7 +67,8 @@ export function TreeJumpGame({ onFinish, prey }: MinigameProps) {
 		return () => clearTimeout(timer)
 	}, [playing, round.outcome, onFinish])
 
-	const timeLeft = Math.max(0, TIME_LIMIT_MS - round.elapsedMs)
+	const timeLimitMs = round.profile.timeLimitMs
+	const timeLeft = Math.max(0, timeLimitMs - round.elapsedMs)
 	const end = playing ? null : END_MARK[round.outcome === 'won' ? 'won' : (round.lostReason ?? 'missed')]
 
 	return (
@@ -79,7 +80,7 @@ export function TreeJumpGame({ onFinish, prey }: MinigameProps) {
 				<div className="h-2 flex-1 overflow-hidden rounded-full bg-stone-700">
 					<div
 						className={`h-full ${timeLeft < 3000 ? 'bg-red-500' : 'bg-amber-500'}`}
-						style={{ width: `${(timeLeft / TIME_LIMIT_MS) * 100}%` }}
+						style={{ width: `${(timeLeft / timeLimitMs) * 100}%` }}
 					/>
 				</div>
 			</div>
