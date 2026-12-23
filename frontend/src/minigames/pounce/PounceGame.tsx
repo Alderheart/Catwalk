@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { usePixiApp } from '../../pixi/usePixiApp.ts'
 import type { MinigameProps } from '../types.ts'
-import { inPounceRange, pounce, startRound, step, TIME_LIMIT_MS, type PounceRound } from './pounceRules.ts'
+import { inPounceRange, pounce, startRound, step, type PounceRound } from './pounceRules.ts'
 import { CreepIcon, PounceIcon } from './PounceIcons.tsx'
 import { PounceScene } from './PounceScene.ts'
 
@@ -27,7 +27,7 @@ export function PounceGame({ prey, onFinish }: MinigameProps) {
 	const hostRef = useRef<HTMLDivElement>(null)
 	const sceneRef = useRef<PounceScene | null>(null)
 	const creepingRef = useRef(false)
-	const [round, setRound] = useState(() => startRound())
+	const [round, setRound] = useState(() => startRound(prey.itemKey))
 	const [creeping, setCreeping] = useState(false)
 	const playing = round.outcome === 'playing'
 
@@ -81,7 +81,8 @@ export function PounceGame({ prey, onFinish }: MinigameProps) {
 	}
 
 	const inRange = inPounceRange(round)
-	const timeLeft = Math.max(0, TIME_LIMIT_MS - round.elapsedMs)
+	const timeLimitMs = round.profile.timeLimitMs
+	const timeLeft = Math.max(0, timeLimitMs - round.elapsedMs)
 	const end = playing ? null : END_MARK[round.outcome === 'won' ? 'won' : (round.lostReason ?? 'tooSlow')]
 
 	return (
@@ -90,7 +91,7 @@ export function PounceGame({ prey, onFinish }: MinigameProps) {
 				<div className="h-2 overflow-hidden rounded-full bg-stone-700">
 					<div
 						className={`h-full ${timeLeft < 3000 ? 'bg-red-500' : 'bg-amber-500'}`}
-						style={{ width: `${(timeLeft / TIME_LIMIT_MS) * 100}%` }}
+						style={{ width: `${(timeLeft / timeLimitMs) * 100}%` }}
 					/>
 				</div>
 			</div>

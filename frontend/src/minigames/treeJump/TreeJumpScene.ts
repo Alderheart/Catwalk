@@ -15,6 +15,10 @@ const MOUSE_LENGTH = 0.24
 const CENTER_Y = 0.42
 // How much the view zooms in as the cat drops, so the fall reads as a fall
 const FALL_ZOOM = 0.18
+// How far a prey rises at the top of a hop, and in flight, as a share of its
+// size: it grows by that much and lifts off its shadow by that many lengths
+const HOP_HEIGHT = 0.25
+const FLY_HEIGHT = 0.6
 
 export class TreeJumpScene {
 	private readonly app: Application
@@ -148,22 +152,26 @@ export class TreeJumpScene {
 		const py = round.y * unit
 		const speed = Math.hypot(round.vx, round.vy)
 		const t = round.elapsedMs / 1000
+		const len = texture.width > 1 ? (texture.width / PREY_BASE_WIDTH) * MOUSE_LENGTH * unit : MOUSE_LENGTH * unit
+		// Seen from above, a hopping or flying prey rises towards the cat: it
+		// grows a little and lifts off its shadow, which stays on the ground
+		const lift = round.lift * (round.profile.gaits[round.gait].flies ? FLY_HEIGHT : HOP_HEIGHT)
 		if (texture.width > 1) {
-			const s = (MOUSE_LENGTH * unit) / PREY_BASE_WIDTH
+			const s = ((MOUSE_LENGTH * unit) / PREY_BASE_WIDTH) * (1 + lift)
 			// The art faces left, so mirror it when heading right. A running prey
 			// bobs in time with its feet, faster the faster it goes; a nibbling one
-			// dips its head
-			const bob = speed > 0.05 ? Math.sin(t * (14 + speed * 18)) * 0.06 * Math.min(1, speed) : 0
+			// dips its head. Hops and flight carry their own motion, so no bob
+			const running = speed > 0.05 && round.lift === 0
+			const bob = running ? Math.sin(t * (14 + speed * 18)) * 0.06 * Math.min(1, speed) : 0
 			this.prey.scale.set(s * -round.facing, s * (1 + bob))
 			const nibble = round.gait === 'nibble' && round.outcome === 'playing' ? Math.sin(t * 9) * 0.06 : 0
 			this.prey.rotation = Math.atan2(round.vy, Math.abs(round.vx) + 0.001) * 0.4 * round.facing + nibble * -round.facing
 		}
-		this.prey.position.set(px, py)
-		const len = texture.width > 1 ? (texture.width / PREY_BASE_WIDTH) * MOUSE_LENGTH * unit : MOUSE_LENGTH * unit
+		this.prey.position.set(px, py - lift * len)
 		this.preyShadow
 			.clear()
-			.ellipse(px, py + len * 0.18, len * 0.5, len * 0.16)
-			.fill({ color: 0x000000, alpha: 0.3 })
+			.ellipse(px, py + len * 0.18, len * 0.5 * (1 - lift * 0.4), len * 0.16 * (1 - lift * 0.4))
+			.fill({ color: 0x000000, alpha: 0.3 * (1 - lift) })
 	}
 }
 

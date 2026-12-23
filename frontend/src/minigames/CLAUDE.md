@@ -19,6 +19,7 @@ Every minigame is a card, and every feature plays them the same way (see `docs/d
 - A card's `Game` fills the space it's given, draws the `prey` it is given (art in `src/sprites/prey/`, scaled by `PREY_BASE_WIDTH` so prey keep their relative size), calls `onFinish(won)` exactly once, and knows nothing about decks, other cards, or rewards
 - Don't add a different flow for one feature. Configure it through the deck and hand size instead, or extend `MinigameSession` for everyone
 - Decks live with the feature that plays them (for example `src/screens/patrols/patrolDeck.ts`), not here
+- Each prey behaves like itself in every card: a card's rules file keeps a profile per prey item key (timings, gaits, its own time limit), falling back to the mouse for keys it doesn't know. Profiles go easiest first, and their win rates are tuned with simulated 250ms-reaction players and written next to them. A new prey needs a profile in each card
 - Until there is real art, outcomes and other placeholder UI use standard emoji, not words (✅ caught, ❌ got away). Keep an `aria-label` on each so screen readers still get the meaning
 - The client only reports results. What a win is worth is decided by the backend, which can't verify wins, so it caps them (see `backend/src/game/patrols/timing.ts`)
 
