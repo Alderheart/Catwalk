@@ -1,6 +1,6 @@
 // The patrols tab: patrols that are out, a builder for a new hunting patrol,
-// the hand of minigame cards that speeds one up, and the report when one comes home. Every
-// outcome (timing, rewards) comes from the backend; this only shows it.
+// the hand of minigame cards that speeds one up and catches prey, and the report when one
+// comes home. Every outcome (timing, which prey, rewards) comes from the backend; this only shows it.
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Cat } from '../../api/cats.ts'
@@ -8,16 +8,18 @@ import { errorMessage } from '../../api/client.ts'
 import {
 	boostPatrol,
 	collectPatrol,
+	dealHand,
 	listPatrols,
 	startPatrol,
 	type Patrol,
 	type PatrolRewards,
+	type Prey,
 } from '../../api/patrols.ts'
 import { MinigameSession } from '../../minigames/MinigameSession.tsx'
 import type { CardResult } from '../../minigames/types.ts'
 import { PatrolBuilder } from './PatrolBuilder.tsx'
 import { PatrolCard } from './PatrolCard.tsx'
-import { huntingDeck, patrolHandSize } from './patrolDeck.ts'
+import { huntingDeck } from './patrolDeck.ts'
 import { PatrolReport } from './PatrolReport.tsx'
 
 type Props = {
@@ -31,7 +33,8 @@ export function PatrolsScreen({ cats, onRewards }: Props) {
 	const [error, setError] = useState<string | null>(null)
 	const [building, setBuilding] = useState(false)
 	const [pending, setPending] = useState(false)
-	const [minigameFor, setMinigameFor] = useState<Patrol | null>(null)
+	// The patrol being hunted for, and the prey the backend dealt for each card
+	const [hunt, setHunt] = useState<{ patrolId: string; prey: Prey[] } | null>(null)
 	const [report, setReport] = useState<PatrolRewards | null>(null)
 	const [now, setNow] = useState(() => Date.now())
 
@@ -77,17 +80,29 @@ export function PatrolsScreen({ cats, onRewards }: Props) {
 			.finally(() => setPending(false))
 	}
 
+	const play = (patrolId: string) => {
+		setPending(true)
+		setError(null)
+		dealHand(patrolId)
+			.then(({ prey }) => setHunt({ patrolId, prey }))
+			.catch((err) => setError(errorMessage(err, 'Could not start the minigames')))
+			.finally(() => setPending(false))
+	}
+
+	// Always reported, even with nothing won, so the backend closes the hand
 	const onMinigamesEnd = useCallback(
 		(results: CardResult[]) => {
-			const patrolId = minigameFor?.id
-			setMinigameFor(null)
-			const wins = results.filter((r) => r.won).length
-			if (!patrolId || wins === 0) return
-			boostPatrol(patrolId, wins)
+			const patrolId = hunt?.patrolId
+			setHunt(null)
+			if (!patrolId) return
+			boostPatrol(
+				patrolId,
+				results.map((r) => r.won),
+			)
 				.then((patrol) => setPatrols((prev) => (prev ?? []).map((p) => (p.id === patrol.id ? patrol : p))))
-				.catch((err) => setError(errorMessage(err, 'Could not speed up the patrol')))
+				.catch((err) => setError(errorMessage(err, 'Could not report the hunt')))
 		},
-		[minigameFor],
+		[hunt],
 	)
 
 	return (
@@ -128,7 +143,7 @@ export function PatrolsScreen({ cats, onRewards }: Props) {
 					patrol={patrol}
 					now={now}
 					busy={pending}
-					onPlay={() => setMinigameFor(patrol)}
+					onPlay={() => play(patrol.id)}
 					onCollect={() => collect(patrol.id)}
 				/>
 			))}
@@ -139,14 +154,7 @@ export function PatrolsScreen({ cats, onRewards }: Props) {
 				</p>
 			)}
 
-			{minigameFor && (
-				<MinigameSession
-					title="Hunting patrol"
-					deck={huntingDeck}
-					handSize={patrolHandSize(minigameFor)}
-					onEnd={onMinigamesEnd}
-				/>
-			)}
+			{hunt && <MinigameSession title="Hunting patrol" deck={huntingDeck} prey={hunt.prey} onEnd={onMinigamesEnd} />}
 			{report && <PatrolReport rewards={report} onDone={() => setReport(null)} />}
 		</section>
 	)

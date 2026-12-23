@@ -2,7 +2,7 @@
 // and an injectable rng, so it can be tested on its own; service.ts applies it.
 
 import type { Rng } from '../cats/generate.ts'
-import type { ItemKey } from '../inventory/items.ts'
+import { isItemKey, type ItemKey } from '../inventory/items.ts'
 import type { PatrolRole } from './types.ts'
 
 export type HuntingCat = { catId: string; role: PatrolRole; level: number }
@@ -42,6 +42,29 @@ function pickPrey(rng: Rng): ItemKey {
 		if (roll < 0) return key
 	}
 	return PREY[0][0]
+}
+
+// The prey for each card of a minigame hand, drawn like the cats' own catch so
+// a minigame rabbit is as rare as a patrol rabbit
+export function rollHandPrey(count: number, rng: Rng = Math.random): ItemKey[] {
+	return Array.from({ length: count }, () => pickPrey(rng))
+}
+
+// Patrols store prey lists as comma separated item keys. Unknown keys are
+// dropped, so renaming an item can't break a patrol that is out
+export function parsePreyList(stored: string | null): ItemKey[] {
+	return (stored ?? '').split(',').filter(isItemKey)
+}
+
+export function formatPreyList(prey: readonly ItemKey[]): string {
+	return prey.join(',')
+}
+
+// Prey caught in minigames counts on top of what the cats rolled
+export function addCaught(items: HuntingOutcome['items'], caught: readonly ItemKey[]): HuntingOutcome['items'] {
+	const out = { ...items }
+	for (const key of caught) out[key] = (out[key] ?? 0) + 1
+	return out
 }
 
 export function rollHunting(cats: HuntingCat[], rng: Rng = Math.random): HuntingOutcome {

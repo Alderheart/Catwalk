@@ -3,10 +3,15 @@
 // one at a time), so a card never knows which deck or feature it was drawn for.
 
 import type { ComponentType } from 'react'
+import type { Prey } from '../api/patrols.ts'
+
+export type { Prey }
 
 export type MinigameProps = {
 	// Call exactly once, when the round is over. The session moves on from there
 	onFinish: (won: boolean) => void
+	// What this card is hunting. The card draws it; winning catches it
+	prey: Prey
 }
 
 export type MinigameCard = {
@@ -22,4 +27,4 @@ export type MinigameCard = {
 // More copies make a card more likely to be drawn, and let a hand hold it twice
 export type DeckEntry = { card: MinigameCard; copies: number }
 
-export type CardResult = { card: MinigameCard; won: boolean }
+export type CardResult = { card: MinigameCard; prey: Prey; won: boolean }

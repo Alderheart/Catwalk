@@ -117,6 +117,11 @@ model Patrol {
   // Minigames played to speed the patrol up, capped in src/patrols/timing.ts
   boostCount  Int            @default(0) @map("boost_count")
   lastBoostAt DateTime?      @map("last_boost_at")
+  // The prey of the hand of minigames being played, comma separated item keys.
+  // Dealt by the server so a hand can't be rerolled, cleared when it's reported
+  handPrey    String?        @map("hand_prey")
+  // Prey caught in minigames, comma separated item keys, paid out at collect
+  caughtPrey  String         @default("") @map("caught_prey")
   completedAt DateTime?      @map("completed_at")
   createdAt   DateTime       @default(now()) @map("created_at")
   updatedAt   DateTime       @updatedAt @map("updated_at")

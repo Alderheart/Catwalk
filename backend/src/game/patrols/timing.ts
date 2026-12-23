@@ -8,6 +8,8 @@ export const PATROL_DURATION_MS = (Number(process.env.HUNTING_PATROL_MINUTES) ||
 // Each minigame won takes this share of the full duration off the remaining time
 const BOOST_SHARE = 1 / 6
 export const MAX_BOOSTS = 4
+// Minigame cards dealt per hand, never more than the boosts left
+export const HAND_SIZE = 3
 
 // The client reports minigame wins, so the server can't check them. These two
 // limits cap what a faked win can gain: at most MAX_BOOSTS in total, and no
@@ -32,6 +34,11 @@ export function boostBlocker(patrol: BoostState, now: Date): string | null {
 		return 'Too soon after the last minigame'
 	}
 	return null
+}
+
+// So every card in the hand can still pay off
+export function handSizeFor(boostCount: number): number {
+	return Math.max(0, Math.min(HAND_SIZE, MAX_BOOSTS - boostCount))
 }
 
 // Never moves the end time into the past, so a boosted patrol is simply ready

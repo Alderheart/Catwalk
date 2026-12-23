@@ -15,3 +15,4 @@ One short file per decision that shapes the codebase and would be costly to reve
 - [0006 One implicit player until accounts exist](0006-single-implicit-player.md)
 - [0007 Minigames are cards played from a deck](0007-minigame-card-decks.md)
 - [0008 Folders split game domains from plumbing](0008-folder-layout.md)
+- [0009 The backend deals the prey for each minigame card](0009-hunt-prey-dealt-by-backend.md)

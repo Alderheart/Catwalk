@@ -8,7 +8,7 @@ import type { MinigameCard } from './types.ts'
 export const pounceCard: MinigameCard = {
 	key: 'pounce',
 	name: 'Pounce!',
-	howToPlay: 'Hold Creep while the mouse is calm, freeze when it gets suspicious, and Pounce once you are close and it is calm again.',
+	howToPlay: 'Hold Creep while the prey is calm, freeze when it gets suspicious, and Pounce once you are close and it is calm again.',
 	Game: PounceGame,
 }
 

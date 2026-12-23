@@ -5,11 +5,12 @@
 // timer are TreeJumpGame.tsx's.
 
 import { Assets, Container, Graphics, Sprite, Texture, type Application } from 'pixi.js'
-import mouseUrl from '../pounce/art/mouse.png'
+import { PREY_BASE_WIDTH, preyArtUrl } from '../../sprites/prey/preyArt.ts'
 import { CATCH_RADIUS, FALL_MS, X_LIMIT, Y_LIMIT, type TreeJumpRound } from './treeJumpRules.ts'
 
-// Prey length in ground units (the field is 2 wide)
-const PREY_LENGTH = 0.24
+// A mouse's length in ground units (the field is 2 wide). Other prey scale by
+// the same amount per pixel, so a rabbit is bigger than a mouse
+const MOUSE_LENGTH = 0.24
 // Where the circle's middle sits, as a share of the height
 const CENTER_Y = 0.42
 // How much the view zooms in as the cat drops, so the fall reads as a fall
@@ -29,7 +30,7 @@ export class TreeJumpScene {
 	private round: TreeJumpRound | null = null
 	private destroyed = false
 
-	constructor(app: Application) {
+	constructor(app: Application, preyKey: string) {
 		this.app = app
 		this.prey.anchor.set(0.5)
 		this.world.addChild(this.floor, this.ring, this.preyShadow, this.prey, this.catShadow)
@@ -37,7 +38,7 @@ export class TreeJumpScene {
 		app.renderer.on('resize', this.redraw)
 		this.drawStatic()
 
-		Assets.load<Texture>(mouseUrl)
+		Assets.load<Texture>(preyArtUrl(preyKey))
 			.then((texture) => {
 				if (this.destroyed) return
 				// Nearest keeps the pixel art crisp when scaled up
@@ -148,7 +149,7 @@ export class TreeJumpScene {
 		const speed = Math.hypot(round.vx, round.vy)
 		const t = round.elapsedMs / 1000
 		if (texture.width > 1) {
-			const s = (PREY_LENGTH * unit) / texture.width
+			const s = (MOUSE_LENGTH * unit) / PREY_BASE_WIDTH
 			// The art faces left, so mirror it when heading right. A running prey
 			// bobs in time with its feet, faster the faster it goes; a nibbling one
 			// dips its head
@@ -158,7 +159,7 @@ export class TreeJumpScene {
 			this.prey.rotation = Math.atan2(round.vy, Math.abs(round.vx) + 0.001) * 0.4 * round.facing + nibble * -round.facing
 		}
 		this.prey.position.set(px, py)
-		const len = PREY_LENGTH * unit
+		const len = texture.width > 1 ? (texture.width / PREY_BASE_WIDTH) * MOUSE_LENGTH * unit : MOUSE_LENGTH * unit
 		this.preyShadow
 			.clear()
 			.ellipse(px, py + len * 0.18, len * 0.5, len * 0.16)

@@ -1,18 +1,23 @@
 // Plays one hand of minigame cards, always in the same flow: shuffle the deck
 // it is given, draw a hand, then play the cards one at a time, each as its own
-// minigame. Every feature that uses minigames goes through this, so the flow
-// only lives here. It only reports results; the caller asks the backend what
-// they are worth.
+// minigame against the prey dealt for it. Every feature that uses minigames
+// goes through this, so the flow only lives here. It only reports results; the
+// caller asks the backend what they are worth.
+//
+// Placeholder UI leans on emoji (✅ caught, ❌ got away) instead of text.
 
 import { useCallback, useState, type ReactNode } from 'react'
+import { PreyIcon } from '../ui/PreyIcon.tsx'
 import { drawHand } from './deck.ts'
-import type { CardResult, DeckEntry } from './types.ts'
+import type { CardResult, DeckEntry, Prey } from './types.ts'
 
 type Props = {
 	// Shown in the header, like "Hunting patrol"
 	title: string
 	deck: readonly DeckEntry[]
-	handSize: number
+	// One prey per card to play, in order, usually dealt by the backend. The hand
+	// is as big as this list (or the deck, if that is smaller)
+	prey: readonly Prey[]
 	// Called once, when the player is done or leaves early, with the cards played so far
 	onEnd: (results: CardResult[]) => void
 }
@@ -21,21 +26,22 @@ type Props = {
 // result: that card's outcome. summary: every card has been played
 type Phase = 'ready' | 'playing' | 'result' | 'summary'
 
-export function MinigameSession({ title, deck, handSize, onEnd }: Props) {
+export function MinigameSession({ title, deck, prey, onEnd }: Props) {
 	// Drawn once per session, so re-renders don't reshuffle
-	const [hand] = useState(() => drawHand(deck, handSize))
+	const [hand] = useState(() => drawHand(deck, prey.length))
 	const [index, setIndex] = useState(0)
 	const [phase, setPhase] = useState<Phase>(hand.length > 0 ? 'ready' : 'summary')
 	const [results, setResults] = useState<CardResult[]>([])
 	const card = hand[index]
+	const target = prey[index]
 	const last = results[results.length - 1]
 
 	const finish = useCallback(
 		(won: boolean) => {
-			setResults((prev) => [...prev, { card, won }])
+			setResults((prev) => [...prev, { card, prey: target, won }])
 			setPhase('result')
 		},
-		[card],
+		[card, target],
 	)
 
 	const next = () => {
@@ -46,8 +52,6 @@ export function MinigameSession({ title, deck, handSize, onEnd }: Props) {
 		setIndex(index + 1)
 		setPhase('ready')
 	}
-
-	const wins = results.filter((r) => r.won).length
 
 	return (
 		<div className="absolute inset-0 z-30 flex flex-col bg-emerald-950">
@@ -69,36 +73,21 @@ export function MinigameSession({ title, deck, handSize, onEnd }: Props) {
 				)}
 			</header>
 
-			{/* One row of cards, so the player can see how far through the hand they are */}
+			{/* One row of cards, so the player can see how far through the hand they are and what's left to hunt */}
 			<ol className="flex gap-2 px-4 pb-3">
-				{hand.map((c, i) => {
+				{hand.map((_, i) => {
 					const result = results[i]
 					const tone = result
 						? result.won
-							? 'bg-amber-600'
-							: 'bg-stone-700 text-stone-400'
-						: i === index
-							? 'bg-emerald-700'
+							? 'bg-emerald-600'
+							: 'bg-stone-700 opacity-60'
+						: i === index && phase !== 'summary'
+							? 'bg-emerald-700 ring-2 ring-amber-400'
 							: 'bg-emerald-900'
 					return (
-						<li
-							key={i}
-							className={`flex h-14 flex-1 items-center justify-center rounded-md text-center text-xs font-semibold ${tone}`}
-						>
-							{result ? (
-								<span className="flex flex-col items-center gap-0.5">
-									<span aria-label={result.won ? 'Won' : 'Lost'} className="text-lg leading-none">
-										{result.won ? '✅' : '❌'}
-									</span>
-									{c.name}
-								</span>
-							) : i === index ? (
-								c.name
-							) : (
-								<span aria-label="Not drawn yet" className="text-lg">
-									❔
-								</span>
-							)}
+						<li key={i} className={`relative flex h-14 flex-1 items-center justify-center rounded-md ${tone}`}>
+							<PreyIcon itemKey={prey[i].itemKey} name={prey[i].name} className="h-7" />
+							{result && <span className="absolute top-0.5 right-1 text-sm">{result.won ? '✅' : '❌'}</span>}
 						</li>
 					)
 				})}
@@ -107,16 +96,18 @@ export function MinigameSession({ title, deck, handSize, onEnd }: Props) {
 			<div className="relative flex flex-1 flex-col">
 				{phase === 'ready' && (
 					<Centered>
-						<p className="text-2xl font-bold">{card.name}</p>
+						<PreyIcon itemKey={target.itemKey} name={target.name} className="h-20" />
+						<p className="text-2xl font-bold">{target.name}</p>
 						<p className="text-stone-300">{card.howToPlay}</p>
-						<PrimaryButton onClick={() => setPhase('playing')}>▶️ Play</PrimaryButton>
+						<PrimaryButton onClick={() => setPhase('playing')}>Play</PrimaryButton>
 					</Centered>
 				)}
 				{/* Keyed by position, so two copies of the same card in a row still start fresh */}
-				{phase === 'playing' && <card.Game key={index} onFinish={finish} />}
+				{phase === 'playing' && <card.Game key={index} prey={target} onFinish={finish} />}
 				{phase === 'result' && last && (
 					<Centered>
-						<p role="status" aria-label={last.won ? 'Won' : 'Lost'} className="text-7xl">
+						<PreyIcon itemKey={last.prey.itemKey} name={last.prey.name} className="h-20" />
+						<p className="text-6xl" role="img" aria-label={last.won ? 'Caught' : 'Got away'}>
 							{last.won ? '✅' : '❌'}
 						</p>
 						<PrimaryButton onClick={next}>{index + 1 >= hand.length ? 'See results' : 'Next card'}</PrimaryButton>
@@ -124,12 +115,16 @@ export function MinigameSession({ title, deck, handSize, onEnd }: Props) {
 				)}
 				{phase === 'summary' && (
 					<Centered>
-						<p aria-label={`Won ${wins} of ${hand.length}`} className="text-5xl tracking-widest">
-							{results.map((r) => (r.won ? '✅' : '❌')).join('')}
-						</p>
-						<p className="text-xl font-bold">
-							{wins} / {hand.length}
-						</p>
+						<ul className="flex flex-wrap justify-center gap-4">
+							{results.map((r, i) => (
+								<li key={i} className="flex flex-col items-center gap-1">
+									<PreyIcon itemKey={r.prey.itemKey} name={r.prey.name} className="h-12" />
+									<span className="text-3xl" role="img" aria-label={r.won ? 'Caught' : 'Got away'}>
+										{r.won ? '✅' : '❌'}
+									</span>
+								</li>
+							))}
+						</ul>
 						<PrimaryButton onClick={() => onEnd(results)}>Done</PrimaryButton>
 					</Centered>
 				)}

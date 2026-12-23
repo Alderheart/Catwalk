@@ -1,4 +1,4 @@
-// The pounce card: red light, green light with a mouse. Hold Creep to sneak up
+// The pounce card: red light, green light with the prey it was dealt. Hold Creep to sneak up
 // while it's calm, stop when it gets suspicious, and Pounce once close and
 // it's calm again. It only reports won or lost; the session around it decides
 // what comes next, and the backend decides what a win is worth.
@@ -12,17 +12,18 @@ import { PounceScene } from './PounceScene.ts'
 
 // How long the end of the round stays on screen before the session's result
 const END_PAUSE_MS = 900
-// A dropped frame (tab hidden, slow phone) shouldn't jump the mouse through a mood
+// A dropped frame (tab hidden, slow phone) shouldn't jump the prey through a mood
 const MAX_STEP_MS = 50
 
-const END_TEXT: Record<NonNullable<PounceRound['lostReason']> | 'won', string> = {
-	won: 'Got it!',
-	spotted: 'Spotted!',
-	pouncedEarly: 'It saw you coming!',
-	tooSlow: 'Too slow!',
+// Placeholder emoji for how the round ended, with words for screen readers
+const END_MARK: Record<NonNullable<PounceRound['lostReason']> | 'won', { mark: string; label: string }> = {
+	won: { mark: '✅', label: 'Caught it' },
+	spotted: { mark: '👀', label: 'Spotted' },
+	pouncedEarly: { mark: '💨', label: 'It saw you coming' },
+	tooSlow: { mark: '⏰', label: 'Too slow' },
 }
 
-export function PounceGame({ onFinish }: MinigameProps) {
+export function PounceGame({ prey, onFinish }: MinigameProps) {
 	const hostRef = useRef<HTMLDivElement>(null)
 	const sceneRef = useRef<PounceScene | null>(null)
 	const creepingRef = useRef(false)
@@ -31,7 +32,7 @@ export function PounceGame({ onFinish }: MinigameProps) {
 	const playing = round.outcome === 'playing'
 
 	usePixiApp(hostRef, (app) => {
-		const scene = new PounceScene(app)
+		const scene = new PounceScene(app, prey.itemKey)
 		sceneRef.current = scene
 		return () => {
 			scene.destroy()
@@ -81,7 +82,7 @@ export function PounceGame({ onFinish }: MinigameProps) {
 
 	const inRange = inPounceRange(round)
 	const timeLeft = Math.max(0, TIME_LIMIT_MS - round.elapsedMs)
-	const endText = playing ? null : END_TEXT[round.outcome === 'won' ? 'won' : (round.lostReason ?? 'tooSlow')]
+	const end = playing ? null : END_MARK[round.outcome === 'won' ? 'won' : (round.lostReason ?? 'tooSlow')]
 
 	return (
 		<div className="flex flex-1 flex-col select-none">
@@ -95,8 +96,10 @@ export function PounceGame({ onFinish }: MinigameProps) {
 			</div>
 			<div className="relative flex-1">
 				<div ref={hostRef} className="pointer-events-none absolute inset-0" />
-				{endText && (
-					<p className="absolute inset-x-0 top-1/3 text-center text-3xl font-bold drop-shadow">{endText}</p>
+				{end && (
+					<p role="img" aria-label={end.label} className="absolute inset-x-0 top-1/3 text-center text-6xl drop-shadow">
+						{end.mark}
+					</p>
 				)}
 				{/* Round buttons float over the field, in thumb reach on a phone held in portrait */}
 				<div

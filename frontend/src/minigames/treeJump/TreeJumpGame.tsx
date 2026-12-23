@@ -21,7 +21,7 @@ const END_MARK: Record<NonNullable<TreeJumpRound['lostReason']> | 'won', { mark:
 	tooSlow: { mark: '⏰', label: 'Too slow' },
 }
 
-export function TreeJumpGame({ onFinish }: MinigameProps) {
+export function TreeJumpGame({ onFinish, prey }: MinigameProps) {
 	const hostRef = useRef<HTMLDivElement>(null)
 	const sceneRef = useRef<TreeJumpScene | null>(null)
 	const [round, setRound] = useState(() => startRound())
@@ -29,7 +29,7 @@ export function TreeJumpGame({ onFinish }: MinigameProps) {
 	const falling = round.fallLeftMs !== null
 
 	usePixiApp(hostRef, (app) => {
-		const scene = new TreeJumpScene(app)
+		const scene = new TreeJumpScene(app, prey.itemKey)
 		sceneRef.current = scene
 		return () => {
 			scene.destroy()
