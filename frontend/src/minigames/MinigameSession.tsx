@@ -85,7 +85,20 @@ export function MinigameSession({ title, deck, handSize, onEnd }: Props) {
 							key={i}
 							className={`flex h-14 flex-1 items-center justify-center rounded-md text-center text-xs font-semibold ${tone}`}
 						>
-							{result || i === index ? c.name : '?'}
+							{result ? (
+								<span className="flex flex-col items-center gap-0.5">
+									<span aria-label={result.won ? 'Won' : 'Lost'} className="text-lg leading-none">
+										{result.won ? '✅' : '❌'}
+									</span>
+									{c.name}
+								</span>
+							) : i === index ? (
+								c.name
+							) : (
+								<span aria-label="Not drawn yet" className="text-lg">
+									❔
+								</span>
+							)}
 						</li>
 					)
 				})}
@@ -96,21 +109,26 @@ export function MinigameSession({ title, deck, handSize, onEnd }: Props) {
 					<Centered>
 						<p className="text-2xl font-bold">{card.name}</p>
 						<p className="text-stone-300">{card.howToPlay}</p>
-						<PrimaryButton onClick={() => setPhase('playing')}>Play</PrimaryButton>
+						<PrimaryButton onClick={() => setPhase('playing')}>▶️ Play</PrimaryButton>
 					</Centered>
 				)}
 				{/* Keyed by position, so two copies of the same card in a row still start fresh */}
 				{phase === 'playing' && <card.Game key={index} onFinish={finish} />}
 				{phase === 'result' && last && (
 					<Centered>
-						<p className="text-2xl font-bold">{last.won ? last.card.wonText : last.card.lostText}</p>
+						<p role="status" aria-label={last.won ? 'Won' : 'Lost'} className="text-7xl">
+							{last.won ? '✅' : '❌'}
+						</p>
 						<PrimaryButton onClick={next}>{index + 1 >= hand.length ? 'See results' : 'Next card'}</PrimaryButton>
 					</Centered>
 				)}
 				{phase === 'summary' && (
 					<Centered>
-						<p className="text-2xl font-bold">
-							Won {wins} of {hand.length}
+						<p aria-label={`Won ${wins} of ${hand.length}`} className="text-5xl tracking-widest">
+							{results.map((r) => (r.won ? '✅' : '❌')).join('')}
+						</p>
+						<p className="text-xl font-bold">
+							{wins} / {hand.length}
 						</p>
 						<PrimaryButton onClick={() => onEnd(results)}>Done</PrimaryButton>
 					</Centered>

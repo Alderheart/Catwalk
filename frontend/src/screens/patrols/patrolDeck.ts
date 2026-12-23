@@ -2,10 +2,13 @@
 // in minigames/MinigameSession.tsx; this only configures it for patrols.
 
 import type { Patrol } from '../../api/patrols.ts'
-import { pounceCard } from '../../minigames/cards.ts'
+import { pounceCard, treeJumpCard } from '../../minigames/cards.ts'
 import type { DeckEntry } from '../../minigames/types.ts'
 
-export const huntingDeck: DeckEntry[] = [{ card: pounceCard, copies: 3 }]
+export const huntingDeck: DeckEntry[] = [
+	{ card: pounceCard, copies: 3 },
+	{ card: treeJumpCard, copies: 3 },
+]
 
 const HAND_SIZE = 3
 

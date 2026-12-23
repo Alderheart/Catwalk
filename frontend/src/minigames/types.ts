@@ -15,8 +15,6 @@ export type MinigameCard = {
 	name: string
 	// One line shown before the card is played, telling the player what to do
 	howToPlay: string
-	wonText: string
-	lostText: string
 	Game: ComponentType<MinigameProps>
 }
 
