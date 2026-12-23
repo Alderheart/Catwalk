@@ -5,11 +5,23 @@
 import { Router, type Response } from 'express'
 import { z } from 'zod'
 import { getCurrentPlayer } from '../../platform/players/current.ts'
-import { boostPatrol, collectPatrol, listActivePatrols, PatrolError, startPatrol, type PatrolWithMembers } from './service.ts'
-import { isReady, MAX_BOOSTS } from './timing.ts'
+import { ITEMS, type ItemKey } from '../inventory/items.ts'
+import { parsePreyList } from './hunting.ts'
+import {
+	boostPatrol,
+	collectPatrol,
+	dealHand,
+	listActivePatrols,
+	PatrolError,
+	startPatrol,
+	type PatrolWithMembers,
+} from './service.ts'
+import { HAND_SIZE, isReady, MAX_BOOSTS } from './timing.ts'
 import { MAX_PATROL_MEMBERS, PATROL_TYPES } from './types.ts'
 
 export const patrolsRouter = Router()
+
+const preyDto = (itemKey: ItemKey) => ({ itemKey, name: ITEMS[itemKey].name })
 
 // Leader first, so the client can show the patrol in slot order
 function toDto(patrol: PatrolWithMembers, now: Date) {
@@ -25,6 +37,8 @@ function toDto(patrol: PatrolWithMembers, now: Date) {
 		endsAt: patrol.endsAt,
 		ready: isReady(patrol, now),
 		boostsLeft: MAX_BOOSTS - patrol.boostCount,
+		// Caught in minigames so far, in the order they were caught
+		caughtPrey: parsePreyList(patrol.caughtPrey).map(preyDto),
 	}
 }
 
@@ -45,8 +59,9 @@ const startPatrolBody = z
 		'A cat can only take one slot on a patrol',
 	)
 
+// One result per card played, in hand order. Empty when the player left before playing any
 const boostBody = z.object({
-	wins: z.number().int().min(1).max(MAX_BOOSTS).default(1),
+	results: z.array(z.boolean()).max(HAND_SIZE),
 })
 
 patrolsRouter.get('/', async (_req, res) => {
@@ -72,9 +87,20 @@ patrolsRouter.post('/', async (req, res) => {
 	}
 })
 
-// Called once a hand of minigame cards is over, with how many the player won.
-// Reported together rather than per card, because a hand is played faster than
-// the cooldown in timing.ts allows
+// Called before playing minigames: the prey for each card of the hand
+patrolsRouter.post('/:id/hand', async (req, res) => {
+	const player = await getCurrentPlayer()
+	try {
+		const prey = await dealHand(player.id, req.params.id, new Date())
+		res.json({ prey: prey.map(preyDto) })
+	} catch (err) {
+		sendPatrolError(res, err)
+	}
+})
+
+// Called once a hand of minigame cards is over, even with nothing won, to close
+// it. Reported together rather than per card, because a hand is played faster
+// than the cooldown in timing.ts allows
 patrolsRouter.post('/:id/boost', async (req, res) => {
 	const parsed = boostBody.safeParse(req.body ?? {})
 	if (!parsed.success) {
@@ -84,7 +110,7 @@ patrolsRouter.post('/:id/boost', async (req, res) => {
 	const player = await getCurrentPlayer()
 	const now = new Date()
 	try {
-		const patrol = await boostPatrol(player.id, req.params.id, parsed.data.wins, now)
+		const patrol = await boostPatrol(player.id, req.params.id, parsed.data.results, now)
 		res.json(toDto(patrol, now))
 	} catch (err) {
 		sendPatrolError(res, err)

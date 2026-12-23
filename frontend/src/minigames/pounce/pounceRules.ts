@@ -2,17 +2,17 @@
 // the timing can be tuned and checked without a screen. PounceGame.tsx feeds it
 // time and input; PounceScene.ts only draws what it returns.
 //
-// Red light, green light: the mouse cycles calm -> suspicious -> (alert or
+// Red light, green light: the prey cycles calm -> suspicious -> (alert or
 // calm). Creeping while it is alert, or pouncing while it isn't calm, loses.
 // Alert never comes without a suspicious warning first.
 
-export type MouseMood = 'calm' | 'suspicious' | 'alert'
+export type PreyMood = 'calm' | 'suspicious' | 'alert'
 
 export type PounceRound = {
-	mood: MouseMood
+	mood: PreyMood
 	// How long until the mood changes
 	moodLeftMs: number
-	// 0 is where the cat starts, 1 is on top of the mouse
+	// 0 is where the cat starts, 1 is on top of the prey
 	progress: number
 	elapsedMs: number
 	outcome: 'playing' | 'won' | 'lost'
@@ -27,7 +27,7 @@ type Range = readonly [min: number, max: number]
 export const CALM_MS: Range = [1400, 3000]
 export const SUSPICIOUS_MS: Range = [700, 1300]
 export const ALERT_MS: Range = [1000, 1800]
-// Chance a suspicious mouse turns alert instead of settling back to calm
+// Chance a suspicious prey turns alert instead of settling back to calm
 export const ALERT_CHANCE = 0.55
 
 // Seconds of creeping it takes to cross the whole distance
@@ -35,7 +35,7 @@ export const CREEP_TIME_MS = 4500
 // The pounce only reaches from this close
 export const POUNCE_RANGE = 0.85
 // Tuned with a simulated careful player who only creeps while they've seen
-// the mouse calm, reacting in 250ms: they reach the pounce in about 6.3s at
+// the prey calm, reacting in 250ms: they reach the pounce in about 6.3s at
 // the median and 7.8s at the 90th percentile, so this leaves the 2-3 seconds
 // of slack the card is meant to have. Retune it if any timing above changes
 export const TIME_LIMIT_MS = 9000
@@ -83,7 +83,7 @@ export function pounce(round: PounceRound): PounceRound {
 	return { ...round, outcome: 'won', progress: 1 }
 }
 
-function nextMood(mood: MouseMood, rng: () => number): MouseMood {
+function nextMood(mood: PreyMood, rng: () => number): PreyMood {
 	if (mood === 'calm') return 'suspicious'
 	if (mood === 'suspicious') return rng() < ALERT_CHANCE ? 'alert' : 'calm'
 	return 'calm'

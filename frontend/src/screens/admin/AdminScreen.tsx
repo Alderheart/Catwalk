@@ -18,6 +18,8 @@ import {
 import { errorMessage } from '../../api/client.ts'
 import { ALL_CARDS } from '../../minigames/cards.ts'
 import { MinigameSession } from '../../minigames/MinigameSession.tsx'
+import { PREY_KEYS } from '../../sprites/prey/preyArt.ts'
+import { PreyIcon } from '../../ui/PreyIcon.tsx'
 import type { CardResult, MinigameCard } from '../../minigames/types.ts'
 import { CatForm } from './CatForm.tsx'
 import { SpriteLab } from './SpriteLab.tsx'
@@ -37,6 +39,8 @@ export function AdminScreen({ cats, onCatsChanged, onBack }: Props) {
 	const [options, setOptions] = useState<CatTraitOptions | null>(null)
 	const [view, setView] = useState<View>({ kind: 'home' })
 	const [playing, setPlaying] = useState<MinigameCard | null>(null)
+	// Which prey a test play hunts. Patrols get theirs from the backend instead
+	const [testPrey, setTestPrey] = useState(PREY_KEYS[0])
 	const [pending, setPending] = useState(false)
 	const [error, setError] = useState<string | null>(null)
 	const [notice, setNotice] = useState<string | null>(null)
@@ -178,7 +182,20 @@ export function AdminScreen({ cats, onCatsChanged, onBack }: Props) {
 
 				<div className="flex flex-col gap-2">
 					<h2 className="text-lg font-semibold">Minigames</h2>
-					<p className="text-sm text-stone-400">Plays one card on its own. Nothing is rewarded.</p>
+					<p className="text-sm text-stone-400">Plays one card on its own against the prey picked here. Nothing is rewarded.</p>
+					<div className="flex flex-wrap gap-2">
+						{PREY_KEYS.map((key) => (
+							<button
+								key={key}
+								type="button"
+								onClick={() => setTestPrey(key)}
+								aria-pressed={testPrey === key}
+								className={`flex min-h-11 min-w-11 items-center justify-center rounded-lg px-2 ${testPrey === key ? 'bg-amber-600' : 'bg-stone-800'}`}
+							>
+								<PreyIcon itemKey={key} name={preyName(key)} className="h-7" />
+							</button>
+						))}
+					</div>
 					<ul className="flex flex-col gap-2">
 						{ALL_CARDS.map((card) => (
 							<li key={card.key} className="flex items-center justify-between gap-3 rounded-lg bg-stone-800 p-3">
@@ -196,12 +213,17 @@ export function AdminScreen({ cats, onCatsChanged, onBack }: Props) {
 				<MinigameSession
 					title="Admin test"
 					deck={[{ card: playing, copies: 1 }]}
-					handSize={1}
+					prey={[{ itemKey: testPrey, name: preyName(testPrey) }]}
 					onEnd={endMinigame}
 				/>
 			)}
 		</>
 	)
+}
+
+// Test plays have no backend item names to hand, so the key stands in
+function preyName(key: string): string {
+	return key.charAt(0).toUpperCase() + key.slice(1)
 }
 
 function SmallButton({

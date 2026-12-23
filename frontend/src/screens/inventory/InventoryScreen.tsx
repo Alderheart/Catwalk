@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from 'react'
 import { listInventory, type InventoryItem } from '../../api/inventory.ts'
+import { PreyIcon } from '../../ui/PreyIcon.tsx'
 
 export function InventoryScreen() {
 	const [items, setItems] = useState<InventoryItem[] | null>(null)
@@ -24,6 +25,7 @@ export function InventoryScreen() {
 			<ul className="grid grid-cols-2 gap-2">
 				{items?.map((item) => (
 					<li key={item.itemKey} className="rounded-lg bg-stone-800 p-3">
+						{item.category === 'prey' && <PreyIcon itemKey={item.itemKey} name={item.name} className="mb-1 h-8" />}
 						<p className="font-semibold">{item.name}</p>
 						<p className="text-sm text-stone-400">
 							×{item.quantity} · <span className="capitalize">{item.category}</span>

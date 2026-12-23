@@ -13,4 +13,4 @@ The shuffle and draw happen on the client. Which minigames come up is not an out
 ## Consequences
 - A new minigame is one component plus one entry in `cards.ts`, and works anywhere a deck lists it
 - A new place to play minigames is a deck and a hand size
-- The client can redraw by leaving and starting again. That's harmless while every card is worth the same. If cards start carrying different rewards, move the draw to the backend and store the hand, so it can't be rerolled
+- The client can redraw by leaving and starting again. That's harmless while every card is worth the same. Once cards carried different prey, the prey for each card moved to the backend (see `0009-hunt-prey-dealt-by-backend.md`); the shuffle of which minigame plays still happens here

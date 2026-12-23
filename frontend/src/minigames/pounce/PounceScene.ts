@@ -1,22 +1,24 @@
-// The pounce minigame's game world: a field with the mouse far off in the
+// The pounce minigame's game world: a field with the prey far off in the
 // middle, growing closer as the cat creeps up, and a bubble above it showing
 // its mood. It only draws the round it is given; the rules are in
 // pounceRules.ts and the input and timer are PounceGame.tsx's.
 
 import { Assets, Container, Graphics, Sprite, Text, Texture, type Application } from 'pixi.js'
-import mouseUrl from './art/mouse.png'
-import type { MouseMood, PounceRound } from './pounceRules.ts'
+import { PREY_BASE_WIDTH, preyArtUrl } from '../../sprites/prey/preyArt.ts'
+import type { PreyMood, PounceRound } from './pounceRules.ts'
 
-// The mouse art has no moods yet, so a bubble above it carries them
-const MOOD_LOOK: Record<MouseMood, { mark: string; color: number }> = {
-	calm: { mark: '♪', color: 0x4d7c0f },
-	suspicious: { mark: '?', color: 0xd97706 },
-	alert: { mark: '!', color: 0xdc2626 },
+// The prey art has no moods yet, so an emoji in a bubble above it carries them
+const MOOD_LOOK: Record<PreyMood, { mark: string; color: number }> = {
+	calm: { mark: '😌', color: 0x4d7c0f },
+	suspicious: { mark: '🤨', color: 0xd97706 },
+	alert: { mark: '😱', color: 0xdc2626 },
 }
 
 // Where the horizon sits, as a share of the height
 const HORIZON = 0.3
-// Mouse width as a share of the screen width, far off and right in front
+// Width of a mouse-sized prey as a share of the screen width, far off and
+// right in front. Bigger prey scale by the same amount per pixel, so a rabbit
+// looms larger than a mouse
 const FAR_WIDTH = 0.08
 const NEAR_WIDTH = 0.55
 const BUBBLE_RADIUS = 22
@@ -24,40 +26,40 @@ const BUBBLE_RADIUS = 22
 export class PounceScene {
 	private readonly app: Application
 	private readonly field = new Graphics()
-	private readonly mouse = new Sprite()
+	private readonly prey = new Sprite()
 	private readonly bubble = new Container()
 	private readonly bubbleBack = new Graphics()
 	private readonly bubbleMark = new Text({
 		text: '',
-		style: { fill: 0xffffff, fontSize: 26, fontWeight: 'bold', fontFamily: 'sans-serif' },
+		style: { fontSize: 24, fontFamily: 'sans-serif' },
 	})
 	private round: PounceRound | null = null
-	private shownMood: MouseMood | null = null
+	private shownMood: PreyMood | null = null
 	private destroyed = false
 
-	constructor(app: Application) {
+	constructor(app: Application, preyKey: string) {
 		this.app = app
-		this.mouse.anchor.set(0.5, 1)
+		this.prey.anchor.set(0.5, 1)
 		this.bubbleMark.anchor.set(0.5)
 		this.bubble.addChild(this.bubbleBack, this.bubbleMark)
-		app.stage.addChild(this.field, this.mouse, this.bubble)
+		app.stage.addChild(this.field, this.prey, this.bubble)
 		app.renderer.on('resize', this.redraw)
 		this.drawField()
 
-		Assets.load<Texture>(mouseUrl)
+		Assets.load<Texture>(preyArtUrl(preyKey))
 			.then((texture) => {
 				if (this.destroyed) return
 				// Nearest keeps the pixel art crisp when scaled up
 				texture.source.scaleMode = 'nearest'
-				this.mouse.texture = texture
+				this.prey.texture = texture
 				this.redraw()
 			})
-			.catch((err) => console.error('Mouse art failed to load', err))
+			.catch((err) => console.error('Prey art failed to load', err))
 	}
 
 	show(round: PounceRound) {
 		this.round = round
-		this.placeMouse()
+		this.placePrey()
 	}
 
 	destroy() {
@@ -67,7 +69,7 @@ export class PounceScene {
 
 	private readonly redraw = () => {
 		this.drawField()
-		this.placeMouse()
+		this.placePrey()
 	}
 
 	private drawField() {
@@ -84,26 +86,26 @@ export class PounceScene {
 			.fill(0x3d5c48)
 	}
 
-	private placeMouse() {
+	private placePrey() {
 		const round = this.round
 		if (!round) return
 		const { width, height } = this.app.screen
 		// Ease the approach so the last stretch feels close, like the cat is right there
 		const near = round.progress ** 2
-		const mouseWidth = width * (FAR_WIDTH + (NEAR_WIDTH - FAR_WIDTH) * near)
+		const pixelSize = (width * (FAR_WIDTH + (NEAR_WIDTH - FAR_WIDTH) * near)) / PREY_BASE_WIDTH
 		const horizon = height * HORIZON
 		// Stops short of the bottom, where the round buttons float over the field
 		const groundY = horizon + (height * 0.7 - horizon) * (0.08 + 0.92 * near)
 
-		const texture = this.mouse.texture
-		if (texture.width > 1) this.mouse.scale.set(mouseWidth / texture.width)
-		// The alert mouse rears up a little so it reads at a glance without the bubble
+		const texture = this.prey.texture
+		if (texture.width > 1) this.prey.scale.set(pixelSize)
+		// The alert prey rears up a little so it reads at a glance without the bubble
 		const rear = round.mood === 'alert' ? -0.08 : 0
-		this.mouse.rotation = rear
-		this.mouse.position.set(width / 2, groundY)
+		this.prey.rotation = rear
+		this.prey.position.set(width / 2, groundY)
 
-		const mouseHeight = texture.width > 1 ? this.mouse.height : mouseWidth * 0.4
-		this.bubble.position.set(width / 2, groundY - mouseHeight - BUBBLE_RADIUS - 10)
+		const preyHeight = texture.width > 1 ? this.prey.height : pixelSize * 7
+		this.bubble.position.set(width / 2, groundY - preyHeight - BUBBLE_RADIUS - 10)
 		if (this.shownMood !== round.mood) {
 			this.shownMood = round.mood
 			const look = MOOD_LOOK[round.mood]

@@ -1,6 +1,7 @@
 // What a patrol brought home, shown once after collecting it.
 
 import type { PatrolRewards } from '../../api/patrols.ts'
+import { PreyIcon } from '../../ui/PreyIcon.tsx'
 
 type Props = {
 	rewards: PatrolRewards
@@ -17,9 +18,10 @@ export function PatrolReport({ rewards, onDone }: Props) {
 				{rewards.items.length === 0 ? (
 					<p className="text-sm text-stone-400">They came back empty-pawed.</p>
 				) : (
-					<ul className="text-sm text-stone-300">
+					<ul className="flex flex-col gap-1 text-sm text-stone-300">
 						{rewards.items.map((item) => (
-							<li key={item.itemKey}>
+							<li key={item.itemKey} className="flex items-center gap-2">
+								<PreyIcon itemKey={item.itemKey} name={item.name} className="h-6" />
 								{item.quantity} × {item.name}
 							</li>
 						))}
