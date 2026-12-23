@@ -3,7 +3,10 @@
 // many cards a hand holds, and the prey each one hunts, come from the backend
 // (POST /patrols/:id/hand).
 
-import { pounceCard } from '../../minigames/cards.ts'
+import { pounceCard, treeJumpCard } from '../../minigames/cards.ts'
 import type { DeckEntry } from '../../minigames/types.ts'
 
-export const huntingDeck: DeckEntry[] = [{ card: pounceCard, copies: 3 }]
+export const huntingDeck: DeckEntry[] = [
+	{ card: pounceCard, copies: 3 },
+	{ card: treeJumpCard, copies: 3 },
+]

@@ -13,13 +13,13 @@ Every minigame is a card, and every feature plays them the same way (see `docs/d
 - `deck.ts`: building, shuffling and drawing, as plain functions with an injectable `rng`
 - `MinigameSession.tsx`: the only place the flow lives. Header, hand strip, ready/result/summary screens
 - `cards.ts`: every card in the game, and `ALL_CARDS`, the list the admin panel launches from
-- `<card>/`: one folder per card, holding its React component and Pixi scene (`pounce/` is the reference). Timing rules worth tuning go in a plain `<card>Rules.ts` with an injectable `rng`, like `pounce/pounceRules.ts`, and the card's art in `<card>/art/`
+- `<card>/`: one folder per card, holding its React component and Pixi scene (`pounce/` is the reference; `treeJump/` shows prey moving with gaits instead of a fixed path). Timing rules worth tuning go in a plain `<card>Rules.ts` with an injectable `rng`, like `pounce/pounceRules.ts`, and the card's art in `<card>/art/`
 
 ## Rules
 - A card's `Game` fills the space it's given, draws the `prey` it is given (art in `src/sprites/prey/`, scaled by `PREY_BASE_WIDTH` so prey keep their relative size), calls `onFinish(won)` exactly once, and knows nothing about decks, other cards, or rewards
-- Placeholder UI uses emoji rather than text (✅ caught, ❌ got away), until there is real art
 - Don't add a different flow for one feature. Configure it through the deck and hand size instead, or extend `MinigameSession` for everyone
 - Decks live with the feature that plays them (for example `src/screens/patrols/patrolDeck.ts`), not here
+- Until there is real art, outcomes and other placeholder UI use standard emoji, not words (✅ caught, ❌ got away). Keep an `aria-label` on each so screen readers still get the meaning
 - The client only reports results. What a win is worth is decided by the backend, which can't verify wins, so it caps them (see `backend/src/game/patrols/timing.ts`)
 
 ## Adding a card

@@ -2,6 +2,7 @@
 // list the ones that are valid for them in a deck (see patrols/patrolDeck.ts).
 
 import { PounceGame } from './pounce/PounceGame.tsx'
+import { TreeJumpGame } from './treeJump/TreeJumpGame.tsx'
 import type { MinigameCard } from './types.ts'
 
 export const pounceCard: MinigameCard = {
@@ -11,6 +12,13 @@ export const pounceCard: MinigameCard = {
 	Game: PounceGame,
 }
 
+export const treeJumpCard: MinigameCard = {
+	key: 'treeJump',
+	name: 'Tree jump',
+	howToPlay: 'You are on a branch above the prey. Tap Jump so it is inside the circle when you land. It darts and stops, so watch where it is heading.',
+	Game: TreeJumpGame,
+}
+
 // Every card, in the order the admin panel lists them. Add new cards here too,
 // so they can be launched on their own for testing
-export const ALL_CARDS: readonly MinigameCard[] = [pounceCard]
+export const ALL_CARDS: readonly MinigameCard[] = [pounceCard, treeJumpCard]
